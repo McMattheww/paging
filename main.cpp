@@ -5,7 +5,80 @@
 #include <sys/errno.h>
 #include <linux/ptrace.h>
 #include <sys/user.h>
+#include <regex>
+#include <cstring>
 
+
+void FIFO();
+void LRU();
+void CLOCK();
+void LFU();
+
+enum mode { m_fifo, m_lru, m_clock, m_lfu };
+
+
+int main(int argc, char* argv[]) {
+	//parse command line args
+	if (argc == 1) { 
+		std::printf("Usage: \nvmtrace <vmtrace args> <program to simulate> <program args>\n");
+		return 1; //need at least one arg to designate program to simulate, exiting
+	}
+
+	bool quiet = false;
+	bool verbose = false;
+	char *program;
+	char *args[20];
+	mode m = m_fifo;
+	unsigned int max_alloc;
+
+	
+	std::regex prog_args(R"(-(p|n|v|q))");
+	std::cmatch match;
+	for (int i=1; i < argc; i++){ //iterate through command line args
+		if (std::regex_match(argv[i], match, prog_args)) {
+			std::printf("command found\n");
+			char c = match[0].str()[1];
+			if (c == 'p'){ //command to select replacement policy
+				i++; //advance to next arg
+				if (i == argc){ //make sure next arg exists
+					std::printf("provide additional argument fifo|lru|clock|lfu after -p");
+					return 1;
+				}
+				else {// set policy based on next arg
+					if (!std::strcmp(argv[i], "fifo")){m = m_fifo;}
+					else if (!std::strcmp(argv[i], "lru")){m = m_lru;}
+					else if (!std::strcmp(argv[i], "clock")){m = m_clock;}
+					else if (!std::strcmp(argv[i], "lfu")){m = m_lfu;}
+					else{
+						std::printf("provide additional argument fifo|lru|clock|lfu after -p");
+						return 1;
+					}
+				}
+			}
+			if (c == 'n'){ //command to set maximum page allocations for process
+				i++; //advance to next arg
+				if (i == argc){//make sure next arg exists
+					std::printf("provide maximum page allocation for process as integer argument after -p");
+					return 1;
+				}
+				else{
+					//set max_alloc to next arg
+				}
+			
+			}
+			if (c == 'v'){ verbose = true; }
+			if (c == 'q'){ quiet = true; }
+			std::cout << c << std::endl;
+		}
+		else{
+			//next arg is not one of the vmtrace arguments, assume it is the name of the progmra to simulate, and start collecting its remaining args
+		}
+			
+	}
+	return 0;
+}
+
+/*
 int main(int argc, char* argv[]) {
 	//todo parse args
 
@@ -21,7 +94,7 @@ int main(int argc, char* argv[]) {
 		unsigned long long address;
 		unsigned long page_no;
 		unsigned long memref = 1;
-		long page_size = sysconf(PAGE_SIZE);
+		long page_size = sysconf(_SC_PAGESIZE);
 		perror("after sysconf");
         	wait(nullptr); //wait for child to stop
         	perror("After first wait in parent");
@@ -49,3 +122,11 @@ int main(int argc, char* argv[]) {
         }
 	return 0;
 }
+*/
+
+
+
+void FIFO(){}
+void LRU(){}
+void CLOCK(){}
+void LFU(){}
