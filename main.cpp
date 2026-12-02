@@ -16,6 +16,10 @@ void LFU();
 
 enum mode { m_fifo, m_lru, m_clock, m_lfu };
 
+bool quiet, verbose;
+char *args[MAX_ARGS];
+mode m;
+unsigned int max_alloc;
 
 int main(int argc, char* argv[]) {
 	//parse command line args
@@ -24,13 +28,10 @@ int main(int argc, char* argv[]) {
 		return 1; //need at least one arg to designate program to simulate, exiting
 	}
 
-	bool quiet = false;
-	bool verbose = false;
-	char *program;
-	char *args[MAX_ARGS];
-	mode m = m_fifo;
-	unsigned int max_alloc;
-
+	quiet = false;
+	verbose = false;
+	m = m_fifo;
+	
 	
 	std::regex prog_args(R"(-(p|n|v|q))");
 	std::cmatch match;
@@ -86,64 +87,31 @@ int main(int argc, char* argv[]) {
         			args[j++] = argv[i++];
     			}
     			args[j] = nullptr; // execvp requires a null-terminated argument array
-
-    			std::printf("Program: %s\n", args[0]);
-			std::printf("Arg1: %s\n", args[1]);
     			break;
 		}
-		
-			
 	}
+	switch (m){
+		case m_fifo:
+			std::printf("fifo mode");
+			FIFO();
+			break;
+		case m_lru: 
+			std::printf("lru mode");
+			break;		
+		case m_clock: 
+			std::printf("clock mode");
+			break;
+		case m_lfu: 
+			std::printf("lfu mode");
+			break;
+		default: 
+			return 1;
+
+
+	}
+				
 	return 0;
 }
-
-/*
-int main(int argc, char* argv[]) {
-	//todo parse args
-
-	pid_t ch_pid = fork();
-	if (ch_pid == 0) {
-		// Tell parent to trace this process
-		ptrace(static_cast<__ptrace_request>(PTRACE_TRACEME), getpid(), nullptr, nullptr);
-        	raise(SIGSTOP); // stop myself so the parent can start tracing
-        	char *args[] = {(char *) "./short-loop", nullptr};
-        	execvp(args[0], args);
-	} else {
-        	user_regs_struct regs{};
-		unsigned long long address;
-		unsigned long page_no;
-		unsigned long memref = 1;
-		long page_size = sysconf(_SC_PAGESIZE);
-		perror("after sysconf");
-        	wait(nullptr); //wait for child to stop
-        	perror("After first wait in parent");
-		ptrace((__ptrace_request) PTRACE_SETOPTIONS, ch_pid, nullptr, PTRACE_O_TRACEEXEC);
-        	perror("After PTRACE_SETOPTIONS");     
-        	ptrace((__ptrace_request) PTRACE_SYSCALL, ch_pid, nullptr, nullptr);
-        	perror("After first sys call (exec)");
-		wait(nullptr);
-		ptrace((__ptrace_request) PTRACE_SINGLESTEP, ch_pid, nullptr, nullptr);
-        	while(true) {
-            		pid_t who = wait(nullptr);
-                	if (errno) perror("After parent wait in loop");
-            		if (who == -1 || errno) break;
-            		// Get information about the current system call
-            		ptrace((__ptrace_request) PTRACE_GETREGS, ch_pid, nullptr, &regs);
-            		if (errno) perror("After GET_STEP_INFO");
-	    		address = regs.rip;
-			page_no = address / page_size;
-			std::printf("[%ld/pgfault] At: %#llx  Page:%ld\n", memref, address, page_no);	
-			memref++;
-            		// Continue tracing to the next system call of the child process
-            		ptrace((__ptrace_request) PTRACE_SINGLESTEP, ch_pid, nullptr, nullptr);
-		}
-        	std::cout << "From Parent" << std::endl;
-        }
-	return 0;
-}
-*/
-
-
 
 void FIFO(){}
 void LRU(){}
