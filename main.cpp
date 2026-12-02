@@ -7,7 +7,7 @@
 #include <sys/user.h>
 #include <regex>
 #include <cstring>
-
+#define MAX_ARGS 20
 
 void FIFO();
 void LRU();
@@ -27,14 +27,15 @@ int main(int argc, char* argv[]) {
 	bool quiet = false;
 	bool verbose = false;
 	char *program;
-	char *args[20];
+	char *args[MAX_ARGS];
 	mode m = m_fifo;
 	unsigned int max_alloc;
 
 	
 	std::regex prog_args(R"(-(p|n|v|q))");
 	std::cmatch match;
-	for (int i=1; i < argc; i++){ //iterate through command line args
+	int i, j;
+	for (i=1; i < argc; i++){ //iterate through command line args
 		if (std::regex_match(argv[i], match, prog_args)) {
 			std::printf("command found\n");
 			char c = match[0].str()[1];
@@ -58,10 +59,15 @@ int main(int argc, char* argv[]) {
 			if (c == 'n'){ //command to set maximum page allocations for process
 				i++; //advance to next arg
 				if (i == argc){//make sure next arg exists
-					std::printf("provide maximum page allocation for process as integer argument after -p");
+					std::printf("provide maximum page allocation for process as a positive non-zero integer argument after -n");
 					return 1;
 				}
 				else{
+					max_alloc = atoi(argv[i]);
+					if (max_alloc == 0){
+						std::printf("provide maximum page allocation for process as a positive non-zero integer argument after -n");
+						return 1;
+					}
 					//set max_alloc to next arg
 				}
 			
@@ -70,9 +76,22 @@ int main(int argc, char* argv[]) {
 			if (c == 'q'){ quiet = true; }
 			std::cout << c << std::endl;
 		}
-		else{
-			//next arg is not one of the vmtrace arguments, assume it is the name of the progmra to simulate, and start collecting its remaining args
+		else {
+    			// First non-vmtrace argument is the target program.
+    			args[0] = argv[i]; // argv[0] passed to exec is conventionally the program name
+    			++i;
+
+    			int j = 1;
+    			while (i < argc && j < MAX_ARGS - 1) {
+        			args[j++] = argv[i++];
+    			}
+    			args[j] = nullptr; // execvp requires a null-terminated argument array
+
+    			std::printf("Program: %s\n", args[0]);
+			std::printf("Arg1: %s\n", args[1]);
+    			break;
 		}
+		
 			
 	}
 	return 0;
