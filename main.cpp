@@ -1,38 +1,23 @@
-#include <iostream>
-#include <unistd.h>
-#include <sys/ptrace.h>
-#include <sys/wait.h>
-#include <sys/errno.h>
-#include <linux/ptrace.h>
-#include <sys/user.h>
 #include <regex>
 #include <cstring>
 #define MAX_ARGS 20
 #include "vmtrace.h"
 
-bool quiet, verbose;
-char *args[MAX_ARGS];
-mode m;
-unsigned int max_alloc;
 
 int main(int argc, char* argv[]) {
-	//parse command line args
-	if (argc == 1) { 
-		std::printf("Usage: \nvmtrace <vmtrace args> <program to simulate> <program args>\n");
-		return 1; //need at least one arg to designate program to simulate, exiting
-	}
 
-	quiet = false;
-	verbose = false;
-	m = m_fifo;
-	
-	
-	std::regex prog_args(R"(-(p|n|v|q))");
+	bool quiet = false;
+	bool verbose = false;
+	policy p = p_fifo; //set policy mode to fifo by default
+	char *args[MAX_ARGS]; //arguments to launch the program to monitor
+	args[0] = (char *)"cal"; //default program in case one isnt provided 
+	unsigned int max_alloc = 10; //max frames in the simulation
+	std::regex prog_args(R"(-(p|n|v|q))"); //matches a vmtrace argument
 	std::cmatch match;
 	int i, j;
+
 	for (i=1; i < argc; i++){ //iterate through command line args
 		if (std::regex_match(argv[i], match, prog_args)) {
-			std::printf("command found\n");
 			char c = match[0].str()[1];
 			if (c == 'p'){ //command to select replacement policy
 				i++; //advance to next arg
@@ -41,10 +26,10 @@ int main(int argc, char* argv[]) {
 					return 1;
 				}
 				else {// set policy based on next arg
-					if (!std::strcmp(argv[i], "fifo")){m = m_fifo;}
-					else if (!std::strcmp(argv[i], "lru")){m = m_lru;}
-					else if (!std::strcmp(argv[i], "clock")){m = m_clock;}
-					else if (!std::strcmp(argv[i], "lfu")){m = m_lfu;}
+					if (!std::strcmp(argv[i], "fifo")){p = p_fifo;}
+					else if (!std::strcmp(argv[i], "lru")){p = p_lru;}
+					else if (!std::strcmp(argv[i], "clock")){p = p_clock;}
+					else if (!std::strcmp(argv[i], "lfu")){p = p_lfu;}
 					else{
 						std::printf("provide additional argument fifo|lru|clock|lfu after -p");
 						return 1;
@@ -63,43 +48,37 @@ int main(int argc, char* argv[]) {
 						std::printf("provide maximum page allocation for process as a positive non-zero integer argument after -n");
 						return 1;
 					}
-					//set max_alloc to next arg
 				}
 			
 			}
 			if (c == 'v'){ verbose = true; }
 			if (c == 'q'){ quiet = true; }
-			std::cout << c << std::endl;
 		}
 		else {
     			// First non-vmtrace argument is the target program.
-    			args[0] = argv[i]; // argv[0] passed to exec is conventionally the program name
+    			args[0] = argv[i]; // assign program name as first argument
     			++i;
 
     			int j = 1;
     			while (i < argc && j < MAX_ARGS - 1) {
-        			args[j++] = argv[i++];
+        			args[j++] = argv[i++]; // get the remaining arguments
     			}
-    			args[j] = nullptr; // execvp requires a null-terminated argument array
+    			args[j] = nullptr; // set last argument as null
     			break;
 		}
 	}
-	switch (m){
-		case m_fifo:
-			std::printf("fifo mode");
-			vmfifo();
+	switch (p){
+		case p_fifo:
+			vmfifo(args, quiet, verbose, max_alloc);
 			break;
-		case m_lru: 
-			std::printf("lru mode");
-			vmlru();
+		case p_lru: 
+			vmlru(args, quiet, verbose, max_alloc);
 			break;		
-		case m_clock: 
-			vmclock();
-			std::printf("clock mode");
+		case p_clock: 
+			vmclock(args, quiet, verbose, max_alloc);
 			break;
-		case m_lfu: 
-			vmlfu();
-			std::printf("lfu mode");
+		case p_lfu: 
+			vmlfu(args, quiet, verbose, max_alloc);
 			break;
 		default: 
 			return 1;
