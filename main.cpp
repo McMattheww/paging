@@ -8,13 +8,7 @@
 #include <regex>
 #include <cstring>
 #define MAX_ARGS 20
-
-void FIFO();
-void LRU();
-void CLOCK();
-void LFU();
-
-enum mode { m_fifo, m_lru, m_clock, m_lfu };
+#include "vmtrace.h"
 
 bool quiet, verbose;
 char *args[MAX_ARGS];
@@ -93,15 +87,18 @@ int main(int argc, char* argv[]) {
 	switch (m){
 		case m_fifo:
 			std::printf("fifo mode");
-			FIFO();
+			vmfifo();
 			break;
 		case m_lru: 
 			std::printf("lru mode");
+			vmlru();
 			break;		
 		case m_clock: 
+			vmclock();
 			std::printf("clock mode");
 			break;
 		case m_lfu: 
+			vmlfu();
 			std::printf("lfu mode");
 			break;
 		default: 
@@ -113,7 +110,4 @@ int main(int argc, char* argv[]) {
 	return 0;
 }
 
-void FIFO(){}
-void LRU(){}
-void CLOCK(){}
-void LFU(){}
+
