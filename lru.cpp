@@ -21,17 +21,17 @@ void vmlru(char *args[], bool quiet, bool verbose, unsigned int max_alloc){
                 execvp(args[0], args);
         } else {
                 user_regs_struct regs{};
-                unsigned long long address;
-                unsigned long page_no, old_page;
-                unsigned long memref = 1;
-                unsigned int pgfault = 0;
+                unsigned long long address; //current address
+                unsigned long page_no, old_page; //current page no
+                unsigned long memref = 1; //count memory references
+                unsigned int pgfault = 0; // count page faults
                 long page_size = sysconf(_SC_PAGE_SIZE);
-                std::unordered_map<unsigned long, unsigned long> memory;
+                std::unordered_map<unsigned long, unsigned long> memory; //simulated memory
                 wait(nullptr); //wait for child to stop
                 ptrace((__ptrace_request) PTRACE_SETOPTIONS, ch_pid, nullptr, PTRACE_O_TRACEEXEC);
                 ptrace((__ptrace_request) PTRACE_SYSCALL, ch_pid, nullptr, nullptr);
                 wait(nullptr);
-                ptrace((__ptrace_request) PTRACE_SINGLESTEP, ch_pid, nullptr, nullptr);
+                ptrace((__ptrace_request) PTRACE_SINGLESTEP, ch_pid, nullptr, nullptr); //start stepping
                 while(true) {
                         pid_t who = wait(nullptr);
                         if (who == -1 || errno) break;
@@ -39,15 +39,15 @@ void vmlru(char *args[], bool quiet, bool verbose, unsigned int max_alloc){
                         address = regs.rip;
                         page_no = address / page_size;
                         auto it = memory.find(page_no);
-                        if (it == memory.end()){
+                        if (it == memory.end()){ //if current page is not in memory
                                 pgfault++;
                                 std::printf("Page Fault #%i at %#llx\n", pgfault, address);
-                                memory[page_no] = memref;
-                                if (memory.size() > max_alloc){
+                                memory[page_no] = memref; //add page while tracking last reference
+                                if (memory.size() > max_alloc){ //if memory is full
 					unsigned long least_recent_page;
 					unsigned long least_recent_ref = ULONG_MAX;
 
-					for (const auto& entry : memory) {
+					for (const auto& entry : memory) {//find and kick out page with the lowest(oldest) memory reference count
 						if (entry.second < least_recent_ref) {
         						least_recent_ref = entry.second;
         						least_recent_page = entry.first;
@@ -58,8 +58,8 @@ void vmlru(char *args[], bool quiet, bool verbose, unsigned int max_alloc){
                                     
                                 }
                         }
-			else{
-				memory[page_no] = memref;
+			else{ //page already existed in memory
+				memory[page_no] = memref; //update most recent reference
 			}
 
                         if (!quiet && (memref == 1 || old_page != page_no))std::printf("[%ld/%i] at %#llx  Page %#lx\n", memref, pgfault, address, page_no);

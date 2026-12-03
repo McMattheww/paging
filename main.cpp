@@ -11,7 +11,7 @@ int main(int argc, char* argv[]) {
 	policy p = p_fifo; //set policy mode to fifo by default
 	char *args[MAX_ARGS]; //arguments to launch the program to monitor
 	args[0] = (char *)"cal"; //default program in case one isnt provided 
-	unsigned int max_alloc = 10; //max frames in the simulation
+	unsigned int max_alloc = 10; //max page allocations in the simulation
 	std::regex prog_args(R"(-(p|n|v|q))"); //matches a vmtrace argument
 	std::cmatch match;
 	int i, j;
@@ -67,7 +67,7 @@ int main(int argc, char* argv[]) {
     			break;
 		}
 	}
-	switch (p){
+	switch (p){ //call correct function to simulate policy
 		case p_fifo:
 			vmfifo(args, quiet, verbose, max_alloc);
 			break;

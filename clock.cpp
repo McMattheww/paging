@@ -21,14 +21,14 @@ void vmclock(char *args[], bool quiet, bool verbose, unsigned int max_alloc){
                 execvp(args[0], args);
         } else {
                 user_regs_struct regs{};
-                unsigned long long address;
-                unsigned long page_no, old_page;
-                unsigned long memref = 1;
-                unsigned int pgfault = 0;
+                unsigned long long address; //current address
+                unsigned long page_no, old_page; //current page no
+                unsigned long memref = 1; //mem reference count
+                unsigned int pgfault = 0; //page fault count
                 long page_size = sysconf(_SC_PAGE_SIZE);
 		std::vector<std::pair<unsigned long, unsigned int>> memory;
 		memory.reserve(max_alloc);
-		unsigned int clock = 0;
+		unsigned int clock = 0; //track current clock index
                 wait(nullptr); //wait for child to stop
                 ptrace((__ptrace_request) PTRACE_SETOPTIONS, ch_pid, nullptr, PTRACE_O_TRACEEXEC);
                 ptrace((__ptrace_request) PTRACE_SYSCALL, ch_pid, nullptr, nullptr);
@@ -49,23 +49,23 @@ void vmclock(char *args[], bool quiet, bool verbose, unsigned int max_alloc){
     				std::printf("Page Fault #%u at %#llx\n", pgfault, address);
 
     				if (memory.size() < max_alloc) {
-        				// There is an unused frame.
+        				// there is an unused frame
         				memory.emplace_back(page_no, 1);
     				} 
 				else {
-        				// Frames are full. Give referenced pages a second chance.
+        				// frames are full. give referenced pages a second chance
         				while (memory[clock].second == 1) {
             					memory[clock].second = 0;
             					clock = (clock + 1) % max_alloc;
         				}
 
-        			// Replace the unreferenced page at the clock hand.
+        			// replace the unreferenced page at the clock hand
         			memory[clock] = {page_no, 1};
         			clock = (clock + 1) % max_alloc;
     				}
 			} 
 			else {
-    				// Page hit: mark it referenced.
+    				// page hit: mark it referenced.
     				it->second = 1;
 			}
 
