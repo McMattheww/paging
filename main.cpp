@@ -22,7 +22,7 @@ int main(int argc, char* argv[]) {
 			if (c == 'p'){ //command to select replacement policy
 				i++; //advance to next arg
 				if (i == argc){ //make sure next arg exists
-					std::printf("provide additional argument fifo|lru|clock|lfu after -p");
+					std::printf("provide additional argument fifo|lru|clock|lfu after -p\n");
 					return 1;
 				}
 				else {// set policy based on next arg
@@ -31,7 +31,7 @@ int main(int argc, char* argv[]) {
 					else if (!std::strcmp(argv[i], "clock")){p = p_clock;}
 					else if (!std::strcmp(argv[i], "lfu")){p = p_lfu;}
 					else{
-						std::printf("provide additional argument fifo|lru|clock|lfu after -p");
+						std::printf("provide additional argument fifo|lru|clock|lfu after -p\n");
 						return 1;
 					}
 				}
@@ -39,13 +39,13 @@ int main(int argc, char* argv[]) {
 			if (c == 'n'){ //command to set maximum page allocations for process
 				i++; //advance to next arg
 				if (i == argc){//make sure next arg exists
-					std::printf("provide maximum page allocation for process as a positive non-zero integer argument after -n");
+					std::printf("provide maximum page allocation for process as a positive non-zero integer argument after -n\n");
 					return 1;
 				}
 				else{
 					max_alloc = atoi(argv[i]);
 					if (max_alloc == 0){
-						std::printf("provide maximum page allocation for process as a positive non-zero integer argument after -n");
+						std::printf("provide maximum page allocation for process as a positive non-zero integer argument after -n\n");
 						return 1;
 					}
 				}

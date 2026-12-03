@@ -62,7 +62,7 @@ void vmlru(char *args[], bool quiet, bool verbose, unsigned int max_alloc){
 				memory[page_no] = memref;
 			}
 
-                        if (!quiet && (memref == 1 || old_page != page_no))std::printf("[%ld/%i] at %#llx  Page %ld\n", memref, pgfault, address, page_no);
+                        if (!quiet && (memref == 1 || old_page != page_no))std::printf("[%ld/%i] at %#llx  Page %#lx\n", memref, pgfault, address, page_no);
                         else if (!quiet && verbose) std::printf("[%ld/%i] at %#llx\n", memref, pgfault, address);
                         old_page = page_no;
                         memref++;
