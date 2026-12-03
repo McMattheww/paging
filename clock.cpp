@@ -8,6 +8,8 @@
 #include <deque>
 #include "vmtrace.h"
 #include <algorithm>
+#include <utility>
+#include <vector>
 
 void vmclock(char *args[], bool quiet, bool verbose, unsigned int max_alloc){
 
@@ -24,7 +26,8 @@ void vmclock(char *args[], bool quiet, bool verbose, unsigned int max_alloc){
                 unsigned long memref = 1;
                 unsigned int pgfault = 0;
                 long page_size = sysconf(_SC_PAGE_SIZE);
-                std::deque<unsigned long> memory;
+                std::vector<std::pair<unsigned long, unsigned int>> memory(max_alloc);
+		unsigned int clock = 0;
                 wait(nullptr); //wait for child to stop
                 ptrace((__ptrace_request) PTRACE_SETOPTIONS, ch_pid, nullptr, PTRACE_O_TRACEEXEC);
                 ptrace((__ptrace_request) PTRACE_SYSCALL, ch_pid, nullptr, nullptr);
@@ -36,20 +39,37 @@ void vmclock(char *args[], bool quiet, bool verbose, unsigned int max_alloc){
                         ptrace((__ptrace_request) PTRACE_GETREGS, ch_pid, nullptr, &regs);
                         address = regs.rip;
                         page_no = address / page_size;
-                        auto it = std::find(memory.begin(), memory.end(), page_no);
+                        auto it = memory.begin();
+			if (it == memory.end())break;
+			while (it->first != page_no){ it++; }
                         if (it == memory.end()){
                                 pgfault++;
                                 std::printf("Page Fault #%i at %#llx\n", pgfault, address);
-                                memory.push_back(page_no);
+				clock++;
+				if (clock >= max_alloc){clock = 0;}
                                 if (memory.size() > max_alloc){
-                                        memory.pop_front();
+					auto it = std::next(memory.begin(), clock);
+					while (it->second == 1){
+						it->second = 0;
+						it++;
+						if (it == memory.end()){
+							it = memory.begin();
+						}
+					}
+                                        memory.erase(it);
+					memory.emplace_back(page_no, 1);
                                 }
                         }
+			else{
+				it->second = 1;
+			}
 
                         if (!quiet && (memref == 1 || old_page != page_no))std::printf("[%ld/%i] at %#llx  Page %#lx\n", memref, pgfault, address, page_no);
                         else if (!quiet && verbose) std::printf("[%ld/%i] at %#llx\n", memref, pgfault, address);
                         old_page = page_no;
                         memref++;
+			//clock++;
+			//if (clock >= max_alloc){clock = 0;}
                         ptrace((__ptrace_request) PTRACE_SINGLESTEP, ch_pid, nullptr, nullptr);
                 }
                 std::cout << "From Parent" << std::endl;
