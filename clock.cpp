@@ -26,7 +26,8 @@ void vmclock(char *args[], bool quiet, bool verbose, unsigned int max_alloc){
                 unsigned long memref = 1;
                 unsigned int pgfault = 0;
                 long page_size = sysconf(_SC_PAGE_SIZE);
-                std::vector<std::pair<unsigned long, unsigned int>> memory(max_alloc);
+		std::vector<std::pair<unsigned long, unsigned int>> memory;
+		memory.reserve(max_alloc);
 		unsigned int clock = 0;
                 wait(nullptr); //wait for child to stop
                 ptrace((__ptrace_request) PTRACE_SETOPTIONS, ch_pid, nullptr, PTRACE_O_TRACEEXEC);
@@ -39,29 +40,33 @@ void vmclock(char *args[], bool quiet, bool verbose, unsigned int max_alloc){
                         ptrace((__ptrace_request) PTRACE_GETREGS, ch_pid, nullptr, &regs);
                         address = regs.rip;
                         page_no = address / page_size;
-                        auto it = memory.begin();
-			if (it == memory.end())break;
-			while (it->first != page_no){ it++; }
-                        if (it == memory.end()){
-                                pgfault++;
-                                std::printf("Page Fault #%i at %#llx\n", pgfault, address);
-				clock++;
-				if (clock >= max_alloc){clock = 0;}
-                                if (memory.size() > max_alloc){
-					auto it = std::next(memory.begin(), clock);
-					while (it->second == 1){
-						it->second = 0;
-						it++;
-						if (it == memory.end()){
-							it = memory.begin();
-						}
-					}
-                                        memory.erase(it);
-					memory.emplace_back(page_no, 1);
-                                }
-                        }
-			else{
-				it->second = 1;
+			auto it = std::find_if(memory.begin(), memory.end(),[page_no](const auto& frame) {
+				return frame.first == page_no;
+    			});
+
+			if (it == memory.end()) {
+    				++pgfault;
+    				std::printf("Page Fault #%u at %#llx\n", pgfault, address);
+
+    				if (memory.size() < max_alloc) {
+        				// There is an unused frame.
+        				memory.emplace_back(page_no, 1);
+    				} 
+				else {
+        				// Frames are full. Give referenced pages a second chance.
+        				while (memory[clock].second == 1) {
+            					memory[clock].second = 0;
+            					clock = (clock + 1) % max_alloc;
+        				}
+
+        			// Replace the unreferenced page at the clock hand.
+        			memory[clock] = {page_no, 1};
+        			clock = (clock + 1) % max_alloc;
+    				}
+			} 
+			else {
+    				// Page hit: mark it referenced.
+    				it->second = 1;
 			}
 
                         if (!quiet && (memref == 1 || old_page != page_no))std::printf("[%ld/%i] at %#llx  Page %#lx\n", memref, pgfault, address, page_no);
