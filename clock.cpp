@@ -77,7 +77,9 @@ void vmclock(char *args[], bool quiet, bool verbose, unsigned int max_alloc){
 			//if (clock >= max_alloc){clock = 0;}
                         ptrace((__ptrace_request) PTRACE_SINGLESTEP, ch_pid, nullptr, nullptr);
                 }
-                std::cout << "From Parent" << std::endl;
+                memref--;
+                double percent = memref == 0 ? 0.0 : 100.0 * pgfault / memref;
+                std::printf("Page Allocation: %i, RefCount: %ld, Page Faults: %i (%.3f%%)\n", max_alloc, memref, pgfault, percent);
         }
         return;
 }
