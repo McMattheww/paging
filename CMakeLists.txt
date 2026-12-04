@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project (vmtrace CXX ASM_NASM)
+project (vmtrace CXX)
 set(CMAKE_CXX_STANDARD 14)
 
 add_executable(vmtrace
@@ -9,4 +9,3 @@ add_executable(vmtrace
     clock.cpp
     lfu.cpp
 )
-add_executable(short-loop short-loop.asm)
